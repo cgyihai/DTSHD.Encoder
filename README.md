@@ -104,6 +104,28 @@ Requires Visual Studio 2022 (MSVC) + xmake. The UI framework is vendored in
 
 ---
 
+## ☕ 支持项目 / Support the project
+
+DTS-HD.Encoder 是作者在业余时间开发的开源项目。如果它为你节省了音频编码的工作时间，
+可以考虑请作者喝杯咖啡——每一份支持都是持续更新的动力。谢谢！❤️
+
+*DTS-HD.Encoder is developed in the open, in the author's spare time. If it saves you hours of
+encoding work, consider buying the author a coffee — every cup is genuinely appreciated and
+keeps the commits coming. Thank you! ❤️*
+
+<table>
+<tr>
+<th align="center">支付宝 Alipay</th>
+<th align="center">微信支付 WeChat</th>
+</tr>
+<tr>
+<td align="center"><img src="docs/donate/alipay.jpg" width="280" alt="支付宝 Alipay"></td>
+<td align="center"><img src="docs/donate/weixin.jpg" width="280" alt="微信支付 WeChat"></td>
+</tr>
+</table>
+
+---
+
 ## License
 
 [MIT](LICENSE) — Copyright (c) 2026 cgyihai / linmeng
