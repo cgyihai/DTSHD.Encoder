@@ -1,5 +1,6 @@
 #include "app.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define ST XENT_FLEX_ALIGN_STRETCH
@@ -571,8 +572,16 @@ XtkEl *dlgwin_view(XtkUi *ui, void *model) {
 
 XtkEl *app_view(XtkUi *ui, void *model) {
 	Model *m = (Model *) model;
+	static int perfon = -1;
+	if (perfon < 0) perfon = getenv("DTS_PERF") ? 1 : 0;
+	LARGE_INTEGER pfq, pf0;
+	if (perfon) { QueryPerformanceFrequency(&pfq); QueryPerformanceCounter(&pf0); }
 	extern const char *g_flux_nav_settings_label;
+	extern const char *g_flux_nav_close_tip;
+	extern const char *g_flux_nav_back_tip;
 	g_flux_nav_settings_label = m->sf[SF_LANG] == 1 ? "Settings" : "设置";
+	g_flux_nav_close_tip = m->sf[SF_LANG] == 1 ? "Close Navigation" : "关闭导航";
+	g_flux_nav_back_tip = m->sf[SF_LANG] == 1 ? "Back" : "返回";
 	init_static();
 	static XtkNavItemDesc items[2];
 	items[0] = (XtkNavItemDesc) {XTK_NAV_ITEM, "vec:music", L("Lang.Nav.Encode")};
@@ -583,5 +592,12 @@ XtkEl *app_view(XtkUi *ui, void *model) {
 		xtk_grow(xtk_keyed(ui, xtk_fmt(ui, "page-%d", m->page), page), 1.0f)), 1.0f));
 	XtkEl *nav = xtk_nav(ui, (XtkNavDesc) {.items = items, .nitem = 2, .sel = m->page, .window_title_bar = XTK_NAV_TITLE_BAR_COMPACT, .back_button = XTK_NAV_BACK_COLLAPSED, .pane_mode = XTK_NAV_PANE_LEFT,
 		.app_title = "DTS-HD Master Audio Suite", .select = xtk_msg(MSG_NAV)}, xtk_kids(frame));
-	return xtk_keyed(ui, xtk_fmt(ui, "root-t%d", m->sf[SF_THEME]), xtk_grow(nav, 1.0f));
+	XtkEl *root = xtk_keyed(ui, xtk_fmt(ui, "root-t%d", m->sf[SF_THEME]), xtk_grow(nav, 1.0f));
+	if (perfon) {
+		LARGE_INTEGER pf1; QueryPerformanceCounter(&pf1);
+		double ms = (pf1.QuadPart - pf0.QuadPart) * 1000.0 / pfq.QuadPart;
+		FILE *f = fopen(getenv("DTS_PERF"), "a");
+		if (f) { fprintf(f, "view build page=%d: %.1fms @%lums\n", m->page, ms, GetTickCount()); fclose(f); }
+	}
+	return root;
 }

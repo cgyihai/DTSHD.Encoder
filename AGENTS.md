@@ -329,3 +329,32 @@ Collapse now rebuilds content immediately (no 300ms wait) — wide content is cl
 ## Module right-edge alignment + transition amplitude (Dec 2024)
 - Encode page cols row: right column changed from fixed sz(cw*0.4-14) to gr(...,1.0f) - grows to fill exact available width, so right edges of cards/expanders/action bar always pixel-align regardless of cw_of estimation accuracy. Input card left at cw*0.6 fixed.
 - Page transition amplitude reduced to ~1/3 in flux_motion_frame.c: entrance ty 140->48, slide_x 150/200->56/64, slide_bottom 200->64. Animation kept, just subtler.
+
+## 性能实测基线与优化（2026-12 第五轮，DTS_PERF/frametest 实证）
+
+**实测基线**（4K/175%/144Hz 机器）：
+- 启动到窗口可见 ~320ms（tools/starttime.py）；视图构建本身 0.0-0.4ms/次（xtk 描述符树极廉价）
+- 页面切换动画 100-120fps 连续渲染（tools/frametest.py + DTS_NAVTEST=1 钩子自动切换测量）——动画无掉帧
+- 编码进度更新仅 1Hz，重建无压力
+
+**已实施优化**：
+- resize_timer 40ms→100ms：空闲 CPU 从 0.39% 降至 0.00%（计数器常数 boot>16、navtest 15/12 已按比例调整）
+- 启动时用 flux_window_size 实测值初始化 win_w/win_h（在 on_start 里、定时器启动前）
+
+**内存/泄漏结论**：反复页面切换下句柄/GDI/USER 全部稳定（GetProcessHandleCount+GetGuiResources 实证），
+内存阶梯式增长是分配器/arena 高水位行为（xtk 用 arena 分配，xtk_ui_begin 每次重建 reset），
+**无泄漏**，无需追查。验证方法：预热 50s 后连续测量，阶梯仅在偶发时跃迁一次后长期平稳。
+
+**悬浮提示本地化（重要模式）**：fluxent 内硬编码英文字符串的修复方式——
+- `g_flux_nav_settings_label`（已有）/ `g_flux_nav_close_tip` / `g_flux_nav_back_tip`（本次新增）全局指针，
+  在 ui.c app_view 里按 SF_LANG 设置中文/英文，fluxent 侧判空回退英文
+- 修复点：flux_nav_chrome.c chrome_settings_tip（原来硬编码 "Settings"）、flux_nav_view.c nav_make_back_button
+- 语言键自查：python 对比 ui.c 的 Tip.*/Lang.* 键与 lang_table.c——当前 71 个 Tip 键全部齐全无缺失
+
+**新增测试工具**：
+- tools/frametest.py：DTS_NAVTEST 钩子驱动的转场帧率测量（屏幕区域 BitBlt 高速抓取）
+- tools/starttime.py：启动耗时测量
+- DTS_NAVTEST=1 环境变量：启动后每 ~1.2s 自动在页面 0/1 间切换（无需点击的动画测试钩子）
+- DTS_PERF=路径：view build 耗时+时间戳写入该文件
+
+**教训**：BitBlt 窗口 DC 抓不到 DirectComposition 内容（frametest 初版全黑），必须抓屏幕 DC 对应区域。

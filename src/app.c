@@ -1553,9 +1553,14 @@ static void CALLBACK resize_timer(HWND h, UINT msg, UINT_PTR id, DWORD t) {
 	if (!G.app || !G.m) return;
 	dlg_tick();
 	{
+		static int navt;
+		if (getenv("DTS_NAVTEST") && ++navt > 15 && navt % 12 == 0)
+			flux_app_post(G.app, xtk_msg_i(MSG_NAV, (navt / 30) % 2 == 1 ? 1 : 0));
+	}
+	{
 		static int boot;
 		const char *dd = getenv("DTS_DLG");
-		if (dd && boot >= 0 && ++boot > 40) {
+		if (dd && boot >= 0 && ++boot > 16) {
 			boot = -1;
 			handle_act(G.m, !_stricmp(dd, "queue") ? ACT_QUEUE : !_stricmp(dd, "cfg") ? ACT_PREV_CFG : !_stricmp(dd, "cmd") ? ACT_PREV_CMD : ACT_VIEWLOG);
 		}
@@ -1621,9 +1626,18 @@ void app_on_start(FluxApp *app, void *user) {
 	/* 启动尺寸修正（延迟执行）：框架在 on_start 之后还会按未缩放尺寸摆放窗口，
 	   故用一次性定时器在 600ms 后按真实 DPI 放大到逻辑 1280x800（钳制到工作区）。 */
 	SetTimer(h, 42, 600, winfix_timer);
-	SetTimer(h, 43, 40, resize_timer);
+	SetTimer(h, 43, 100, resize_timer);
+	/* 启动即读取真实窗口尺寸，避免首次 40ms 轮询发现尺寸"不符"而触发一次冗余全树重建 */
 	m->win_w = 1440;
 	m->win_h = 940;
+	{
+		FluxSize fs0 = flux_window_size(flux_app_window(app));
+		UINT dpi0 = GetDpiForWindow(h);
+		if (!dpi0) dpi0 = 96;
+		int lw0 = (int) (fs0.w * 96.0f / dpi0 + 0.5f), lh0 = (int) (fs0.h * 96.0f / dpi0 + 0.5f);
+		if (lw0 > 200) m->win_w = lw0;
+		if (lh0 > 200) m->win_h = lh0;
+	}
 	apply_theme(m);
 	apply_backdrop(m);
 	if (m->bf[BF_AUTOUPD]) { HANDLE t = CreateThread(NULL, 0, update_worker, NULL, 0, NULL); if (t) CloseHandle(t); }

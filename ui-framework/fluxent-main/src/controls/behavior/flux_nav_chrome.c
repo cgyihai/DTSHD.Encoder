@@ -141,7 +141,9 @@ static void chrome_order_left(FluxNavViewData *d) {
 static void chrome_settings_tip(FluxNavViewData *d) {
 	FluxNodeData *nd = flux_store_find(d->store, d->settings);
 	if (!nd) return;
-	flux_str_replace(&nd->tooltip_text, d->mode == FLUX_NAV_TOP || !d->labels_visible ? "Settings" : NULL);
+	extern const char *g_flux_nav_settings_label;
+	const char *st = g_flux_nav_settings_label ? g_flux_nav_settings_label : "Settings";
+	flux_str_replace(&nd->tooltip_text, d->mode == FLUX_NAV_TOP || !d->labels_visible ? st : NULL);
 }
 
 void flux_nav_chrome_sync(FluxNavViewData *d) {

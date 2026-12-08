@@ -800,6 +800,8 @@ static void nav_animate_pane(FluxNavViewData *d) {
 
 bool g_flux_nav_pane_open = false;
 const char *g_flux_nav_settings_label = NULL;
+const char *g_flux_nav_close_tip = NULL;
+const char *g_flux_nav_back_tip = NULL;
 static void nav_set_pane_open(FluxNavViewData *d, bool open) {
 	if (d->pane_open == open) return;
 	flux_nav_fly_close(d);
@@ -1184,7 +1186,12 @@ static XentNodeId nav_make_back_button(FluxNavViewData *d, bool close) {
 	flux_prop_button_enabled(d->store, node, close);
 	xent_sem_setlabel(d->ctx, node, close ? "Close" : "Back");
 	flux_uia_settext(d->store, node, FLUX_A11Y_ID, close ? "NavigationViewCloseButton" : "NavigationViewBackButton");
-	nd->tooltip_text        = flux_str_dup(close ? "Close Navigation" : "Back");
+	{
+		const char *ct = close
+			? (g_flux_nav_close_tip ? g_flux_nav_close_tip : "Close Navigation")
+			: (g_flux_nav_back_tip ? g_flux_nav_back_tip : "Back");
+		nd->tooltip_text = flux_str_dup(ct);
+	}
 	FluxButtonData *button  = nd->component_data;
 	button->navigation_back = true;
 	return node;
