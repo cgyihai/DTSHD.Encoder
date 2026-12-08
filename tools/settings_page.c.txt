@@ -1,0 +1,62 @@
+static XtkEl *scard(XtkUi *ui, const char *glyph, const char *title, const char *desc, XtkEl *ctl, XtkEl *below) {
+	XtkEl *head = row(ui, 14, xtk_kids(
+		sz(xtk_text(ui, glyph, (XtkTextDesc) {.font_family = "Segoe Fluent Icons", .size = 18, .nowrap = true}), 26, NAN),
+		sz(col(ui, 2, xtk_kids(xtk_text(ui, title, (XtkTextDesc) {.size = 14, .nowrap = true}),
+			desc ? xtk_text(ui, desc, (XtkTextDesc) {.size = 12, .color = TC()->text_secondary}) : NULL)), 360, NAN),
+		gr(xtk_text(ui, "", (XtkTextDesc) {.size = 12, .nowrap = true}), 1.0f), ctl ? ctl : xtk_text(ui, "", (XtkTextDesc) {.size = 12, .nowrap = true})));
+	return xtk_card(ui, (XtkStackDesc) {.padding = {16, 14, 16, 14}, .gap = 12, .align = ST, .fill = true}, below ? xtk_kids(head, below) : xtk_kids(head));
+}
+static XtkEl *sgroup(XtkUi *ui, XtkEl *kids[]) { return xtk_column(ui, (XtkStackDesc) {.gap = 2, .align = ST, .fill = true}, kids); }
+static XtkEl *sw(XtkUi *ui, const Model *m, int f, const char *tipk) {
+	return tip(ui, xtk_switch(ui, (XtkToggleDesc) {.checked = m->bf[f], .change = xtk_msg_i(MSG_BOOL, f)}), m, tipk);
+}
+
+static XtkEl *page_settings(XtkUi *ui, const Model *m) {
+	static const char *names[5] = {"DtsJobQueue.exe", "DTSToolFramewrk.exe", "MAS-SAS_Authorizer.exe", "DTSHDVerify.exe", "AAFCOAPI.dll"};
+	XtkEl **tools = xtk_children_alloc(ui, 6);
+	int nok = 0;
+	for (int i = 0; i < 5; i++) {
+		nok += m->file_ok[i];
+		tools[i] = row(ui, 8, xtk_kids(xtk_text(ui, m->file_ok[i] ? "\xE2\x9C\x93" : "\xE2\x9C\x97", (XtkTextDesc) {.size = 12, .color = xtk_color_hex(m->file_ok[i] ? 0x2E8B57 : 0xFF4500)}),
+			xtk_text(ui, names[i], (XtkTextDesc) {.size = 12, .color = TC()->text_secondary, .nowrap = true})));
+	}
+	tools[5] = NULL;
+	static char const *kLangs[2] = {"简体中文", "English"};
+	char const **themes = (char const **) xtk_children_alloc(ui, 4);
+	themes[0] = xtk_strdup(ui, L("Lang.Theme.System")); themes[1] = xtk_strdup(ui, L("Lang.Theme.Light")); themes[2] = xtk_strdup(ui, L("Lang.Theme.Dark"));
+	char *engdesc = xtk_fmt(ui, m->tool_ok ? TR(m, "%d/5 个组件可用 · Windows 原生工具集", "%d/5 components available · native Windows toolset")
+		: TR(m, "%d/5 个组件可用 · 工具集不完整", "%d/5 components available · toolset incomplete"), nok);
+
+	XtkEl *g1 = sgroup(ui, xtk_kids(
+		scard(ui, "GLANG", TR(m, "界面语言", "Language"), TR(m, "选择应用显示语言", "Choose display language"), sz(tip(ui, combo(ui, kLangs, 2, SF_LANG, m->sf[SF_LANG]), m, "Tip.Language"), 160, NAN), NULL),
+		scard(ui, "GTHEME", TR(m, "显示主题", "Theme"), TR(m, "跟随系统，或固定浅色 / 深色", "Follow system, or force light / dark"), sz(tip(ui, combo(ui, themes, 3, SF_THEME, m->sf[SF_THEME]), m, "Tip.Theme"), 160, NAN), NULL)));
+	XtkEl *g2 = sgroup(ui, xtk_kids(
+		scard(ui, "GMICA", TR(m, "云母效果", "Mica effect"), TR(m, "窗口半透明桌面质感", "Translucent window backdrop"), sw(ui, m, BF_MICA, "Tip.Mica"), NULL),
+		scard(ui, "GANIM", TR(m, "页面过渡动画", "Page transitions"), TR(m, "切换页面时的滑入动画", "Slide animation when switching pages"), sw(ui, m, BF_ANIM, "Tip.PageTransition"), NULL),
+		scard(ui, "GTIP", TR(m, "显示工具提示", "Show tooltips"), TR(m, "悬停控件显示说明", "Hover hints on controls"), sw(ui, m, BF_TIPS, "Tip.ShowToolTips"), NULL)));
+	XtkEl *g3 = sgroup(ui, xtk_kids(
+		scard(ui, "GENG", TR(m, "DTS-HD 编码引擎", "DTS-HD encoding engine"), engdesc,
+			tip(ui, btn(ui, L("Lang.Settings.SaveReconnect"), ACT_SAVE_RECONNECT, XTK_BUTTON_ACCENT), m, "Tip.SaveReconnect"), NULL),
+		scard(ui, "GDIR", TR(m, "工具集目录", "Toolset directory"), TR(m, "DTS-HD_Tool 所在目录", "Location of DTS-HD_Tool"),
+			row(ui, 6, xtk_kids(sz(tip(ui, tb(ui, m, NULL, TF_TOOLDIR), m, "Tip.ToolDir"), 300, NAN), tip(ui, btn(ui, L("Lang.Common.Browse"), ACT_BROWSE_TOOLDIR, XTK_BUTTON_STANDARD), m, "Tip.BrowseFolder"))), NULL),
+		scard(ui, "GDET", TR(m, "组件检测", "Component detection"), TR(m, "检测引擎所需的全部组件文件", "Detect all required component files"),
+			row(ui, 6, xtk_kids(tip(ui, btn(ui, L("Lang.Settings.AutoDetect"), ACT_DETECT, XTK_BUTTON_STANDARD), m, "Tip.AutoDetect"), tip(ui, btn(ui, L("Lang.Settings.OpenDir"), ACT_OPENDIR, XTK_BUTTON_STANDARD), m, "Tip.OpenDir"))),
+			xtk_margin(col(ui, 4, tools), (XentInsets) {40, 0, 0, 0}))));
+	XtkEl *g4 = sgroup(ui, xtk_kids(
+		scard(ui, "GUPD", TR(m, "自动检查更新", "Auto check updates"), TR(m, "启动时检查新版本", "Check for new versions at startup"), sw(ui, m, BF_AUTOUPD, "Tip.AutoCheckUpdate"), NULL),
+		scard(ui, "GSYNC", TR(m, "检查更新", "Check for updates"), m->update_status[0] ? m->update_status : TR(m, "手动检查是否有新版本", "Check manually for a new version"),
+			row(ui, 8, xtk_kids(m->update_avail ? btn(ui, L("Lang.Settings.OpenDownload"), ACT_DOWNLOAD, XTK_BUTTON_SUBTLE) : NULL,
+				tip(ui, btn(ui, L("Lang.Settings.CheckUpdate"), ACT_CHECKUPD, XTK_BUTTON_STANDARD), m, "Tip.CheckUpdate"))), NULL)));
+	XtkEl *g5 = sgroup(ui, xtk_kids(
+		scard(ui, "GABOUT", "DTS-HD Master Audio Suite Encoder", "v" APP_VERSION " \xC2\xB7 C / Fluxent \xC2\xB7 DtsJobQueue", NULL, NULL),
+		scard(ui, "GAUTH", TR(m, "作者", "Authors"), "cgyihai / linmeng", NULL, NULL),
+		scard(ui, "GHOME", L("Lang.Settings.Homepage"), "github.com/" APP_REPO_OWNER "/" APP_REPO_NAME,
+			xtk_link(ui, TR(m, "打开主页", "Open"), (XtkHyperlinkDesc) {.url = "https://github.com/" APP_REPO_OWNER "/" APP_REPO_NAME}), NULL)));
+
+	XtkEl *c = xtk_column(ui, (XtkStackDesc) {.padding = {32, 40, 32, 24}, .gap = 6, .align = ST, .fill = true}, xtk_kids(page_title(ui, L("Lang.Settings.Title"), NULL, NULL),
+		setsec(ui, TR(m, "常规", "General")), g1, setsec(ui, TR(m, "外观与行为", "Appearance & behavior")), g2,
+		setsec(ui, TR(m, "组件", "Components")), g3, setsec(ui, TR(m, "更新", "Updates")), g4,
+		setsec(ui, TR(m, "关于", "About")), g5, dialogs(ui, m)));
+	return xtk_scroll(ui, (XtkScrollDesc) {0}, xtk_kids(c));
+}
+

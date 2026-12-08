@@ -1,0 +1,11 @@
+#ifndef FLUX_CONTENT_DIALOG_DATA_H
+#define FLUX_CONTENT_DIALOG_DATA_H
+
+typedef enum FluxDialogResult
+{
+	FLUX_DIALOG_NONE = 0,
+	FLUX_DIALOG_PRIMARY,
+	FLUX_DIALOG_SECONDARY,
+} FluxDialogResult;
+
+#endif

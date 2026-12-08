@@ -5,6 +5,24 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.2.0] - 2026-12-09
+
+**里程碑：从 Avalonia 重写为纯 C / Win32 实现。**
+**Milestone: rewritten from Avalonia to pure C / Win32.**
+
+### 🚀 重写 / Rewritten
+- 单文件 exe 约 1.4MB（原 .NET 自包含发布数十 MB），启动瞬间完成，内存占用大幅降低。
+  Single ~1.4 MB exe (vs tens of MB for the .NET self-contained build), instant startup.
+- UI 基于 vendored fluxent/xent 框架（WinUI 3 风格，DirectComposition 渲染，
+  导航指示条拉伸滑动动画、汉堡弹簧动画、页面转场、浅色/深色主题）。
+- 仓库更名 DTSHD.Encoder.Avalonia → DTSHD.Encoder（旧仓库名自动重定向，老版本更新检查不受影响）。
+  旧 Avalonia 代码存档于 avalonia-legacy 分支。
+
+### ✅ 功能一致性 / Parity
+- 启动默认选项、cfg 生成、命令行生成经反编译源码 + 原生 DTSEncConfig.dll 逐项核对，
+  与 DTS 官方 Java 编码器一致（默认值反汇编自 DLL：蓝光/Master Audio/48kHz/7.1/1509kbps）。
+- 全部 32 种声道布局、下混矩阵、AAF、无缝分支、PBR、码流工具、编码队列完整覆盖。
+
 ## [1.1.2] - 2026-11-03
 
 修复 **4K / 144Hz 下切换页面动画严重掉帧**。

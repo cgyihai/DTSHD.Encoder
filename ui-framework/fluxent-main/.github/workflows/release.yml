@@ -1,0 +1,265 @@
+name: release
+
+# Verify one coordinated source set, build the FluXent Gallery and SDK bundles
+# for Windows x86_64 + aarch64, and publish the GitHub Release.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: fluxent
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Project-Xent/xent-core
+          ref: ${{ github.ref_name }}
+          path: xent-core
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Project-Xent/xent-kit
+          ref: ${{ github.ref_name }}
+          path: xent-kit
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Project-Xent/cwinrt
+          ref: v0.4.2
+          path: cwinrt
+
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+          build-cache: true
+          project-path: fluxent
+
+      - name: Install canonical formatter
+        run: pip install clang-format==23.1.1
+
+      - name: Check coordinated source formatting
+        shell: pwsh
+        run: |
+          foreach ($repo in @("xent-core", "xent-kit", "fluxent")) {
+            Push-Location $repo
+            $files = git ls-files -- '*.c' '*.h' '*.ispc' |
+              Where-Object { $_ -notmatch '^(thirdparty|microsoft-ui-xaml)/' }
+            if (-not $files) {
+              throw "No source files found in $repo"
+            }
+            clang-format --dry-run --Werror --style=file -- $files
+            Pop-Location
+          }
+
+      - name: Configure
+        working-directory: fluxent
+        run: xmake f -m debug --fault_injection=y
+
+      - name: Test
+        working-directory: fluxent
+        run: xmake test
+
+      - name: Check patch whitespace
+        working-directory: fluxent
+        run: git diff --check
+
+  gallery:
+    needs: verify
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: msvc-x86_64, toolchain: msvc, plat: windows, xarch: x64 }
+          - { name: msvc-aarch64, toolchain: msvc, plat: windows, xarch: arm64 }
+          - { name: mingw-x86_64, toolchain: mingw, plat: mingw, xarch: x86_64 }
+          - { name: mingw-aarch64, toolchain: mingw, plat: mingw, xarch: arm64 }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: fluxent
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Project-Xent/xent-core
+          ref: ${{ github.ref_name }}
+          path: xent-core
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Project-Xent/xent-kit
+          ref: ${{ github.ref_name }}
+          path: xent-kit
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Project-Xent/cwinrt
+          ref: v0.4.2
+          path: cwinrt
+
+      - name: Setup xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+          project-path: fluxent
+
+      - name: Setup llvm-mingw (clang + mingw runtime, x64 & arm64 targets)
+        if: matrix.toolchain == 'mingw'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $headers = @{ Authorization = "Bearer $env:GITHUB_TOKEN" }
+          $rel = Invoke-RestMethod https://api.github.com/repos/mstorsjo/llvm-mingw/releases/latest -Headers $headers
+
+          $asset = $rel.assets | Where-Object { $_.name -like 'llvm-mingw-*-ucrt-x86_64.zip' } | Select-Object -First 1
+          Invoke-WebRequest $asset.browser_download_url -OutFile llvm-mingw.zip
+          Expand-Archive llvm-mingw.zip -DestinationPath C:\ -Force
+          $root = (Get-ChildItem 'C:\llvm-mingw-*' -Directory | Select-Object -First 1).FullName
+          "LLVM_MINGW=$root" | Out-File -Append -Encoding ascii $env:GITHUB_ENV
+          "$root\bin"        | Out-File -Append -Encoding ascii $env:GITHUB_PATH
+
+      - name: Resolve XENT_VERSION (tag minus "v")
+        shell: pwsh
+        run: |
+          $v = '${{ github.ref_name }}' -replace '^v', ''
+          if ($v -notmatch '^\d') { $v = '0.3.0-dev' }
+          "XENT_VERSION=$v" | Out-File -Append -Encoding ascii $env:GITHUB_ENV
+
+      - name: Configure (${{ matrix.name }})
+        working-directory: fluxent
+        shell: pwsh
+        run: |
+          if ('${{ matrix.toolchain }}' -eq 'mingw') {
+            xmake f -p mingw -a ${{ matrix.xarch }} --mingw="$env:LLVM_MINGW" -m release -y
+          } else {
+            xmake f -p windows -a ${{ matrix.xarch }} -m release -y
+          }
+
+      - name: Build gallery
+        working-directory: fluxent
+        run: xmake build fluxent_gallery_decl
+
+      - name: Stage artifact
+        working-directory: fluxent
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Recurse build -Filter fluxent_gallery_decl.exe | Select-Object -First 1
+          if (-not $exe) { throw 'fluxent_gallery_decl.exe not found' }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item $exe.FullName "dist/fluxent_gallery_decl-${{ matrix.name }}.exe"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fluxent_gallery_decl-${{ matrix.name }}
+          path: fluxent/dist/fluxent_gallery_decl-${{ matrix.name }}.exe
+          if-no-files-found: error
+
+  sdk:
+    needs: verify
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: fluxent
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Project-Xent/xent-core
+          ref: ${{ github.ref_name }}
+          path: xent-core
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Project-Xent/xent-kit
+          ref: ${{ github.ref_name }}
+          path: xent-kit
+
+      - uses: actions/checkout@v4
+        with:
+          repository: Project-Xent/cwinrt
+          ref: v0.4.2
+          path: cwinrt
+
+      - name: Setup xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: latest
+          project-path: fluxent
+
+      - name: Setup llvm-mingw (clang + mingw runtime, x64 & arm64 targets)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $headers = @{ Authorization = "Bearer $env:GITHUB_TOKEN" }
+          $rel = Invoke-RestMethod https://api.github.com/repos/mstorsjo/llvm-mingw/releases/latest -Headers $headers
+
+          $asset = $rel.assets | Where-Object { $_.name -like 'llvm-mingw-*-ucrt-x86_64.zip' } | Select-Object -First 1
+          Invoke-WebRequest $asset.browser_download_url -OutFile llvm-mingw.zip
+          Expand-Archive llvm-mingw.zip -DestinationPath C:\ -Force
+          $root = (Get-ChildItem 'C:\llvm-mingw-*' -Directory | Select-Object -First 1).FullName
+          "LLVM_MINGW=$root" | Out-File -Append -Encoding ascii $env:GITHUB_ENV
+          "$root\bin"        | Out-File -Append -Encoding ascii $env:GITHUB_PATH
+
+      - name: Resolve XENT_VERSION (tag minus "v")
+        shell: pwsh
+        run: |
+          $v = '${{ github.ref_name }}' -replace '^v', ''
+          if ($v -notmatch '^\d') { $v = '0.3.0-dev' }
+          "XENT_VERSION=$v" | Out-File -Append -Encoding ascii $env:GITHUB_ENV
+
+      - name: Build SDK archives
+        working-directory: fluxent
+        run: xmake dist
+
+      - name: Upload SDK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: xent-sdk
+          path: fluxent/build/dist/xent-*-windows-gnu.zip
+          if-no-files-found: error
+
+  publish:
+    needs: [gallery, sdk]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: fluxent
+
+      - name: Extract release notes
+        working-directory: fluxent
+        shell: pwsh
+        run: |
+          $v = '${{ github.ref_name }}' -replace '^v', ''
+          $raw = Get-Content -Raw -Encoding utf8 CHANGELOG.md
+          $esc = [regex]::Escape($v)
+          if ($raw -match "(?ms)^## $esc\s*\r?\n(.*?)(?=^## |\z)") {
+            "## $v`n`n" + $Matches[1].Trim() + "`n" | Set-Content -NoNewline -Encoding utf8 release-notes.md
+          } else {
+            throw "Section '## $v' not found in CHANGELOG.md"
+          }
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*
+          body_path: fluxent/release-notes.md
+          fail_on_unmatched_files: true

@@ -1,115 +1,22 @@
-# ===================================================================
-# DTS-HD.Encoder.Avalonia - .gitignore
-# ===================================================================
-# 法律合规：DTS, Inc. 专有工具链绝对禁止上传
-# 仓库不分发任何 DTS 官方程序（dtshd.exe / DtsJobQueue.exe 等）
-# ===================================================================
-DTS-HD_Tool/
-**/DTS-HD_Tool/
-**/dtshd.exe
-**/dtshdst.exe
-**/DTSHDVerify.exe
-**/DTSToolFramewrk.exe
-**/DtsJobQueue.exe
-**/MAS-SAS_Authorizer.exe
-**/InfoDumper.exe
-**/AAFCOAPI.dll
-**/aafParse.dll
-**/DTSEncConfig.dll
-**/DTSWin32.dll
-
-# ===================================================================
-# .NET / Visual Studio 编译产物
-# ===================================================================
-bin/
-obj/
-[Bb]in/
-[Oo]bj/
-[Dd]ebug/
-[Rr]elease/
-[Rr]elease*/
-x64/
-x86/
-[Bb]uild/
-[Bb]uildResults/
-*.dll.config
-*.pdb
-*.ilk
-*.idb
-*.exp
+# 构建产物 / Build artifacts
+build/
+out/
+*.obj
+*.exe
 *.lib
-*.map
-*.exe.config
-*.exe.manifest
-*.vshost.exe*
-*.cache
-*.suo
-*.user
-*.userprefs
-*.vspscc
-*.vssscc
-*.pidb
-*.svcinfo
-*.svclog
-*.scc
-
-# ===================================================================
-# Visual Studio / Rider 临时文件
-# ===================================================================
-.vs/
-.vscode/
-.idea/
-*.userosscache
-*.sln.docstates
-project.lock.json
-project.fragment.lock.json
-artifacts/
-
-# ===================================================================
-# NuGet
-# ===================================================================
-*.nupkg
-*.snupkg
-.nuget/
-packages/
-*.nuget.props
-*.nuget.targets
-project.assets.json
-project.nuget.cache
-
-# ===================================================================
-# 发布产物
-# ===================================================================
-publish/
-[Pp]ublish*/
-[Dd]eliverables/
-[Dd]eploy/
-[Dd]ist/
-*.selfcontained
-publishprofiles/
-*.pfx
-*.snk
-
-# ===================================================================
-# 运行时临时文件 / 用户数据
-# ===================================================================
-EncodeProfiles/
+*.pdb
 *.log
-*.tmp
-*.bak
-*.swp
-*~
-.DS_Store
+!.github/
+
+# DTS 官方工具集（受版权保护，绝不入库）/ DTS official CLI toolset (copyrighted, never commit)
+Tool/
+DTS-HD_Tool/
+
+# 本地测试资产 / Local test assets
+test_wav/
+shots/
+*.dtsprof
+
+# 系统文件 / OS files
 Thumbs.db
-desktop.ini
-
-# ===================================================================
-# 单文件发布自包含包（避免误传）
-# ===================================================================
-[Dd]TS-HD_Tool*/
-**/DTS-HD_Encoder_Queue/
-
-# ===================================================================
-# 外部依赖源码（Avalonia-Fluent-UI 2.0.0，本地/CI 单独克隆，不随仓库提交）
-# ===================================================================
-Avalonia-Fluent-UI-2.0.0/
+Desktop.ini

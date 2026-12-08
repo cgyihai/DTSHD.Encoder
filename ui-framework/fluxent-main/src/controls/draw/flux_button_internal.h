@@ -1,0 +1,8 @@
+#ifndef FLUX_BUTTON_INTERNAL_H
+#define FLUX_BUTTON_INTERNAL_H
+
+#define FLUX_CHEVRON_GLYPH L"\xE70D"
+#define FLUX_CHEVRON_FONT  12.0f
+#define FLUX_CHEVRON_BOX   12.0f
+
+#endif
