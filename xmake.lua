@@ -1,5 +1,5 @@
 set_project("dtshd_encoder_c")
-set_version("1.2.0")
+set_version("1.2.1")
 set_languages("c23")
 add_rules("mode.debug", "mode.release")
 set_warnings("all")

@@ -5,6 +5,24 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.2.1] - 2026-12-09
+
+### 🐛 修复 / Fixed
+- **浅色主题下开始/终止编码按钮文字看不清**：自定义背景色按钮的文本现在按背景亮度自动选择黑/白对比色（fluxent 框架级修复）。
+  Button text on custom-colored buttons now auto-picks black/white by background luminance — fixes unreadable dark text in light theme.
+- **中文界面悬浮提示显示英文**：导航"设置/关闭导航/返回"等 tooltip 已全部本地化。
+  Navigation tooltips (Settings / Close Navigation / Back) are now properly localized in Chinese UI.
+
+### ⚡ 性能 / Performance
+- 后台轮询定时器降频，**空闲 CPU 占用从 0.39% 降至 0.00%**；启动时消除一次冗余界面重建。
+  Idle CPU usage reduced from 0.39% to 0.00%; eliminated a redundant view rebuild at startup.
+
+### 🎨 调整 / Changed
+- 开始编码按钮由蓝色改为绿色。
+  Start-encode button changed from blue to green.
+
+---
+
 ## [1.2.0] - 2026-12-09
 
 **里程碑：从 Avalonia 重写为纯 C / Win32 实现。**

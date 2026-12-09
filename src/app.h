@@ -10,7 +10,7 @@
 #include "util.h"
 #include "wav.h"
 
-#define APP_VERSION "1.2.0"
+#define APP_VERSION "1.2.1"
 #define APP_REPO_OWNER "cgyihai"
 #define APP_REPO_NAME "DTSHD.Encoder"
 
