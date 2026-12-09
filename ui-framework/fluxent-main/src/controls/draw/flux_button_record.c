@@ -158,6 +158,16 @@ apply_user_background(FluxColor base, FluxRenderSnap const *snap, FluxControlSta
 	return result;
 }
 
+/* user-set background => theme text color may not contrast; pick black/white by fill luminance */
+static FluxColor contrast_text_for_fill(FluxColor fill) {
+	float lum = 0.2126f * flux_color_rf(fill) + 0.7152f * flux_color_gf(fill) + 0.0722f * flux_color_bf(fill);
+	return lum > 0.5f ? flux_color_rgba(0, 0, 0, 230) : flux_color_rgba(255, 255, 255, 255);
+}
+
+static bool user_bg_applies(FluxRenderSnap const *snap, FluxControlState const *state, bool is_accent) {
+	return !is_accent && state->enabled && flux_color_af(snap->background) > 0.0f;
+}
+
 FluxRecButtonColors flux_rec_button_colors(
   FluxRenderSnap const *snap, FluxControlState const *state, bool force_accent, FluxThemeColors const *t
 ) {
@@ -219,7 +229,11 @@ static bool button_paint_chrome(
 	float                  radius = snap->corner_radius > 0.0f ? snap->corner_radius : FLUX_CORNER_RADIUS;
 	FluxThemeColors const *theme  = flux_rec_theme(rc);
 	ButtonColors           colors = resolve_button_colors(snap, state, force_accent, theme);
-	if (!theme->contrast.active) colors.fill = apply_user_background(colors.fill, snap, state, colors.is_accent);
+	if (!theme->contrast.active) {
+		colors.fill = apply_user_background(colors.fill, snap, state, colors.is_accent);
+		if (user_bg_applies(snap, state, colors.is_accent) && flux_color_af(snap->u.button.text_color) <= 0.0f)
+			colors.text = contrast_text_for_fill(snap->background);
+	}
 	( void ) flux_rec_animstate(rc, snap, state, false);
 	colors.fill          = flux_rec_tweenfill(rc, snap, colors.fill);
 

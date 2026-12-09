@@ -300,7 +300,7 @@ static XtkEl *action_card(XtkUi *ui, const Model *m) {
 		tip(ui, btn(ui, L("Lang.Encode.PreviewCmd"), ACT_PREV_CMD, XTK_BUTTON_STANDARD), m, "Tip.PreviewCmd"),
 		tip(ui, btn(ui, L("Lang.Encode.ViewLog"), ACT_VIEWLOG, XTK_BUTTON_STANDARD), m, "Tip.ViewLog"),
 		gr(xtk_text(ui, "", (XtkTextDesc) {.size = 12, .nowrap = true}), 1.0f),
-		tip(ui, colored_btn(ui, L("Lang.Encode.Start"), ACT_ENCODE, 0x0078D4), m, "Tip.Start"), tip(ui, colored_btn(ui, L("Lang.Encode.Stop"), ACT_ABORT, 0xE53935), m, "Tip.Stop")));
+		tip(ui, colored_btn(ui, L("Lang.Encode.Start"), ACT_ENCODE, 0x107C10), m, "Tip.Start"), tip(ui, colored_btn(ui, L("Lang.Encode.Stop"), ACT_ABORT, 0xE53935), m, "Tip.Stop")));
 	XtkEl *pb = xtk_progress(ui, (XtkProgressDesc) {.value = m->progress, .min = 0, .max = 100, .indeterminate = m->indeterminate,
 		.state = m->pstate == PS_ERROR ? XTK_PROGRESS_ERROR : XTK_PROGRESS_NORMAL});
 	XtkColor pc = m->pstate == PS_DONE ? xtk_color_hex(0x2E8B57) : m->pstate == PS_ERROR ? xtk_color_hex(0xFF4500) : m->pstate == PS_WORKING ? xtk_color_hex(0x1E90FF) : TC()->text_secondary;

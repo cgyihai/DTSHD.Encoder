@@ -358,3 +358,17 @@ Collapse now rebuilds content immediately (no 300ms wait) — wide content is cl
 - DTS_PERF=路径：view build 耗时+时间戳写入该文件
 
 **教训**：BitBlt 窗口 DC 抓不到 DirectComposition 内容（frametest 初版全黑），必须抓屏幕 DC 对应区域。
+
+## 彩色按钮对比色文本 + 绿色开始按钮（2026-12 第六轮）
+
+**fluxent 补丁**（flux_button_record.c，升级框架需同步）：
+- 新增 `contrast_text_for_fill()` / `user_bg_applies()`：用户自定义背景的标准按钮，
+  文本颜色按背景亮度自动选黑/白（weighted sRGB luminance 阈值 0.5）——
+  解决浅色主题下彩色按钮黑字看不清的问题
+- 补丁点在 button_paint_chrome 的 apply_user_background 之后（唯一渲染入口，
+  dropdown 路径不受影响）；显式设置了 label_color（u.button.text_color）的按钮优先用显式值
+
+**应用侧**：开始编码按钮蓝色 0x0078D4 → 绿色 0x107C10。深浅主题均验证白字清晰。
+
+**settings.ini 陷阱**：应用退出时回写设置——多实例/测试实例退出会覆盖用户配置。
+测试改主题后必须恢复；ToolDir 也一样会被最后退出的实例改写。
